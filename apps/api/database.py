@@ -1,19 +1,25 @@
-from apps.api.config import settings
-"""Database models and session helpers for the MVP pipeline."""
-
 from __future__ import annotations
 
-import os
+from apps.api.config import settings
+
+"""Database models and session helpers for the MVP pipeline."""
+
+
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, create_engine
+from sqlalchemy import DateTime, Float, ForeignKey, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
-
 
 DATABASE_URL = settings.DATABASE_URL
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
@@ -57,7 +63,9 @@ class Transcript(Base):
     __tablename__ = "transcripts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    video_id: Mapped[str] = mapped_column(ForeignKey("videos.id", ondelete="CASCADE"), unique=True, index=True)
+    video_id: Mapped[str] = mapped_column(
+        ForeignKey("videos.id", ondelete="CASCADE"), unique=True, index=True
+    )
     text: Mapped[str] = mapped_column(Text, default="")
     language: Mapped[str | None] = mapped_column(String(16), nullable=True)
     segments_json: Mapped[str] = mapped_column(Text, default="[]")

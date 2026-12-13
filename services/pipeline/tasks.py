@@ -5,7 +5,9 @@ from celery import Celery
 from apps.api.config import settings
 from services.pipeline.worker import process_video
 
-celery_app = Celery("omnisight", broker=settings.CELERY_BROKER, backend=settings.CELERY_RESULT_BACKEND)
+celery_app = Celery(
+    "omnisight", broker=settings.CELERY_BROKER, backend=settings.CELERY_RESULT_BACKEND
+)
 celery_app.conf.task_track_started = True
 
 

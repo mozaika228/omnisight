@@ -5,6 +5,7 @@ from __future__ import annotations
 from qdrant_client import QdrantClient
 
 from apps.api.config import settings
+
 COLLECTION = settings.QDRANT_COLLECTION
 
 
@@ -16,7 +17,9 @@ def _embed_query(query: str) -> list[float]:
     processor = CLIPProcessor.from_pretrained(settings.EMBEDDING_MODEL)
     model.to(settings.DEVICE)
     model.eval()
-    inputs = processor(text=[query], return_tensors="pt", padding=True, truncation=True, max_length=77)
+    inputs = processor(
+        text=[query], return_tensors="pt", padding=True, truncation=True, max_length=77
+    )
     inputs = {key: value.to(settings.DEVICE) for key, value in inputs.items()}
     with torch.no_grad():
         vector = model.get_text_features(**inputs)
@@ -37,4 +40,11 @@ def search(query: str, video_ids: list[str] | None, limit: int) -> list[dict]:
         query_filter=query_filter,
         limit=limit,
     )
-    return [{"video_id": hit.payload["video_id"], "timestamp_seconds": hit.payload["timestamp_seconds"], "confidence": hit.score} for hit in hits]
+    return [
+        {
+            "video_id": hit.payload["video_id"],
+            "timestamp_seconds": hit.payload["timestamp_seconds"],
+            "confidence": hit.score,
+        }
+        for hit in hits
+    ]

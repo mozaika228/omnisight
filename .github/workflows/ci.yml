@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install lint and test tools
-        run: pip install pytest black isort flake8
+        run: pip install pytest black isort flake8 pydantic-settings
       - name: Lint and format check
         run: |
           black --check apps services

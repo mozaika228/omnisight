@@ -1,15 +1,16 @@
+from __future__ import annotations
+
 import math
+
 """Implementation of the MVP video processing job.
 
 The worker intentionally keeps model loading in one module so it can be replaced
 by a GPU inference service later without changing API contracts.
 """
 
-from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 import cv2
@@ -25,7 +26,9 @@ logger = logging.getLogger(__name__)
 COLLECTION = "video_frames"
 
 
-def _set_job(job_id: str, *, status: str, stage: str, progress: float, error: str | None = None) -> None:
+def _set_job(
+    job_id: str, *, status: str, stage: str, progress: float, error: str | None = None
+) -> None:
     with SessionLocal() as db:
         job = db.get(Job, job_id)
         if job:
@@ -47,8 +50,8 @@ def _transcribe(path: str) -> tuple[str, str | None, list[dict]]:
 
 
 def _embed_images(frames: list[np.ndarray]) -> np.ndarray:
-    from PIL import Image
     import torch
+    from PIL import Image
     from transformers import CLIPModel, CLIPProcessor
 
     model = CLIPModel.from_pretrained(settings.EMBEDDING_MODEL)
@@ -64,7 +67,9 @@ def _embed_images(frames: list[np.ndarray]) -> np.ndarray:
     return vectors.cpu().numpy()
 
 
-def _extract_frames(path: str, sample_every_seconds: float) -> tuple[float, list[tuple[float, np.ndarray]]]:
+def _extract_frames(
+    path: str, sample_every_seconds: float
+) -> tuple[float, list[tuple[float, np.ndarray]]]:
     capture = cv2.VideoCapture(path)
     if not capture.isOpened():
         raise ValueError("Could not open uploaded video")
@@ -93,7 +98,9 @@ def _upsert_embeddings(video_id: str, samples: list[tuple[float, np.ndarray]]) -
     try:
         client.get_collection(COLLECTION)
     except Exception:
-        client.create_collection(COLLECTION, vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE))
+        client.create_collection(
+            COLLECTION, vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE)
+        )
     points = [
         PointStruct(
             id=str(uuid5(NAMESPACE_URL, f"omnisight/{video_id}/{index}")),
@@ -128,7 +135,11 @@ def process_video(video_id: str, job_id: str) -> None:
             if transcript is None:
                 transcript = Transcript(video_id=video_id)
                 db.add(transcript)
-            transcript.text, transcript.language, transcript.segments_json = text, language, json.dumps(segments)
+            transcript.text, transcript.language, transcript.segments_json = (
+                text,
+                language,
+                json.dumps(segments),
+            )
             db.commit()
         _set_job(job_id, status="processing", stage="indexing_embeddings", progress=0.7)
         _upsert_embeddings(video_id, samples)
