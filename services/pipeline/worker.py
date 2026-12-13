@@ -1,3 +1,4 @@
+import math
 """Implementation of the MVP video processing job.
 
 The worker intentionally keeps model loading in one module so it can be replaced
@@ -59,7 +60,7 @@ def _embed_images(frames: list[np.ndarray]) -> np.ndarray:
     inputs = {key: value.to(settings.DEVICE) for key, value in inputs.items()}
     with torch.no_grad():
         vectors = model.get_image_features(**inputs)
-        vectors = vectors / vectors.norm(dim=-1, keepdim=True)
+        vectors = vectors / vectors.norm(dim=-1, keepdim=True).clamp(min=1e-12)
     return vectors.cpu().numpy()
 
 
@@ -67,7 +68,7 @@ def _extract_frames(path: str, sample_every_seconds: float) -> tuple[float, list
     capture = cv2.VideoCapture(path)
     if not capture.isOpened():
         raise ValueError("Could not open uploaded video")
-    fps = capture.get(cv2.CAP_PROP_FPS) or 1.0
+    fps = (lambda f: f if f and not math.isnan(f) and f > 0 else 1.0)(capture.get(cv2.CAP_PROP_FPS))
     frame_count = capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0
     duration = frame_count / fps
     interval = max(1, int(fps * sample_every_seconds))

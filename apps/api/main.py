@@ -63,14 +63,14 @@ async def health_check():
 
 
 @app.get("/api/v1/videos")
-async def list_videos():
+def list_videos():
     with SessionLocal() as db:
         videos = db.query(Video).order_by(Video.created_at.desc()).all()
         return {"videos": [video_payload(video) for video in videos], "total": len(videos)}
 
 
 @app.get("/api/v1/jobs/{job_id}")
-async def get_job(job_id: str):
+def get_job(job_id: str):
     with SessionLocal() as db:
         job = db.get(Job, job_id)
         if not job:
@@ -129,9 +129,9 @@ async def upload_video(
 
 
 @app.post("/api/v1/search")
-async def search_videos(request: SearchRequest):
+def search_videos(request: SearchRequest):
     try:
         results = semantic_search(request.query, request.video_ids, request.limit)
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Search is unavailable: {exc}") from exc
+        raise HTTPException(status_code=503, detail="Search service is currently unavailable") from exc
     return {"query": request.query, "results": results, "total": len(results)}

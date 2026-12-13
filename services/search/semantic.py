@@ -5,7 +5,7 @@ from __future__ import annotations
 from qdrant_client import QdrantClient
 
 from apps.api.config import settings
-from services.pipeline.worker import COLLECTION
+COLLECTION = settings.QDRANT_COLLECTION
 
 
 def _embed_query(query: str) -> list[float]:
@@ -16,11 +16,11 @@ def _embed_query(query: str) -> list[float]:
     processor = CLIPProcessor.from_pretrained(settings.EMBEDDING_MODEL)
     model.to(settings.DEVICE)
     model.eval()
-    inputs = processor(text=[query], return_tensors="pt", padding=True)
+    inputs = processor(text=[query], return_tensors="pt", padding=True, truncation=True, max_length=77)
     inputs = {key: value.to(settings.DEVICE) for key, value in inputs.items()}
     with torch.no_grad():
         vector = model.get_text_features(**inputs)
-        vector = vector / vector.norm(dim=-1, keepdim=True)
+        vector = vector / vector.norm(dim=-1, keepdim=True).clamp(min=1e-12)
     return vector[0].cpu().tolist()
 
 

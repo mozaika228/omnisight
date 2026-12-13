@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     
     # Qdrant
     QDRANT_URL: str = "http://localhost:6333"
+    QDRANT_COLLECTION: str = "video_frames"
     QDRANT_API_KEY: Optional[str] = None
     
     # Storage

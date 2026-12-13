@@ -30,7 +30,7 @@ python-magic==0.4.27
 # AI/ML Libraries
 torch==2.1.1
 torchvision==0.16.1
-ultralytics==8.0.193
+ultralytics>=8.3.0
 openai-whisper==20231106
 transformers==4.35.2
 Pillow==10.0.1
